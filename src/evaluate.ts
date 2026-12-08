@@ -1,0 +1,174 @@
+import path from "node:path";
+import type { Grant, ParseResult } from "./parse.js";
+import { matchPath } from "./glob.js";
+
+export type ActionKind = "edit" | "run" | "use";
+
+export interface Action {
+  kind: ActionKind;
+  target: string;
+}
+
+export interface Decision {
+  allowed: boolean;
+  reason: string;
+  /** The line of the file that decided it, when one did. */
+  rule?: string;
+  grantedBy?: string;
+  expires?: string;
+}
+
+export interface EvaluateContext {
+  /** Project root: the folder that holds AUTHORITIES.md. */
+  root: string;
+  now: Date;
+  /** Project relative paths no agent may edit, whatever the file says. */
+  protectedPaths: string[];
+}
+
+export function todayUtc(now: Date): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/** Parse "edit src/a.ts", "run npm test" or "use WebFetch". */
+export function parseAction(text: string): Action {
+  const trimmed = text.trim();
+  const space = trimmed.indexOf(" ");
+  const verb = (space === -1 ? trimmed : trimmed.slice(0, space)).toLowerCase();
+  const target = space === -1 ? "" : trimmed.slice(space + 1).trim();
+  if (verb !== "edit" && verb !== "run" && verb !== "use") {
+    throw new Error(`An action starts with edit, run or use. Got "${text}".`);
+  }
+  if (target === "") throw new Error(`"${verb}" needs a target, like "${verb} ${verb === "edit" ? "src/app.ts" : verb === "run" ? "npm test" : "WebFetch"}".`);
+  return { kind: verb, target };
+}
+
+function deny(reason: string, rule?: string, g?: Grant): Decision {
+  return { allowed: false, reason, rule, grantedBy: g?.grantedBy, expires: g?.expires };
+}
+
+function allow(reason: string, rule: string, g: Grant): Decision {
+  return { allowed: true, reason, rule, grantedBy: g.grantedBy, expires: g.expires };
+}
+
+/** Make a path relative to the project root. Returns null when it is outside. */
+export function projectPath(root: string, target: string): string | null {
+  const abs = path.resolve(root, target);
+  const rel = path.relative(root, abs);
+  if (rel === "" ) return ".";
+  if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
+  return rel.split(path.sep).join("/");
+}
+
+function words(s: string): string[] {
+  return s.trim().split(/\s+/).filter(Boolean);
+}
+
+/** "npm test" covers "npm test" and "npm test -- --watch" but not "npm testx". */
+export function commandMatches(rule: string, command: string): boolean {
+  const r = words(rule);
+  if (r.length === 1 && r[0] === "*") return true;
+  const c = words(command);
+  if (c.length < r.length) return false;
+  return r.every((w, i) => w === c[i]);
+}
+
+const ENV_PREFIX = /^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/;
+
+export interface SplitCommand {
+  parts: string[];
+  /** Files written by > or >> redirection. */
+  writes: string[];
+  /** Set when the command holds something that can't be checked. */
+  unreadable?: string;
+}
+
+/**
+ * Split a shell command into the commands it runs. This is conservative:
+ * when in doubt it splits more, which can only make a check stricter.
+ */
+export function splitCommand(command: string): SplitCommand {
+  if (/\$\(|`|<\(|>\(/.test(command)) {
+    return { parts: [], writes: [], unreadable: "it uses command substitution, which can't be checked ahead of time" };
+  }
+  const writes: string[] = [];
+  const redirect = /\d*>>?\s*([^\s&|;<>]+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = redirect.exec(command)) !== null) {
+    const target = m[1];
+    // ">&2" and "2>&1" point at other streams, not files.
+    if (m[0].includes("&")) continue;
+    if (target === "/dev/null") continue;
+    writes.push(target);
+  }
+  // Drop "2>&1" style stream merges before splitting on pipes.
+  const cleaned = command.replace(/\d*>&\d+/g, " ").replace(/\d*>>?\s*[^\s&|;<>]+/g, " ");
+  const parts = cleaned
+    .split(/&&|\|\||;|\||&|\r?\n/)
+    .map((p) => p.trim().replace(ENV_PREFIX, "").trim())
+    .filter((p) => p.length > 0);
+  return { parts, writes };
+}
+
+function checkEdit(g: Grant, rel: string): Decision {
+  for (const rule of g.mayNotEdit) {
+    if (matchPath(rule, rel)) return deny(`${g.agent} may not edit ${rel}`, `may not edit: ${rule}`, g);
+  }
+  for (const rule of g.mayEdit) {
+    if (matchPath(rule, rel)) return allow(`${g.agent} may edit ${rel}`, `may edit: ${rule}`, g);
+  }
+  return deny(`no "may edit" rule for ${g.agent} covers ${rel}`, undefined, g);
+}
+
+export function evaluate(parsed: ParseResult, agent: string, action: Action, ctx: EvaluateContext): Decision {
+  const g = parsed.grants.find((x) => x.agent === agent);
+  if (!g) return deny(`AUTHORITIES.md lists no authority for "${agent}"`);
+  if (parsed.duplicates.includes(agent)) {
+    return deny(`"${agent}" is listed more than once in AUTHORITIES.md, so its authority is unclear`, undefined, g);
+  }
+  if (!g.grantedBy) return deny(`no one is named as granting ${agent}'s authority ("granted by" is missing)`, undefined, g);
+
+  const today = todayUtc(ctx.now);
+  if (g.granted && g.granted > today) return deny(`${agent}'s authority starts on ${g.granted}`, `granted: ${g.granted}`, g);
+  if (g.expires && today > g.expires) return deny(`${agent}'s authority expired on ${g.expires}`, `expires: ${g.expires}`, g);
+
+  if (action.kind === "edit") {
+    const rel = projectPath(ctx.root, action.target);
+    if (rel === null) return deny(`${action.target} is outside the project`, undefined, g);
+    for (const p of ctx.protectedPaths) {
+      if (matchPath(p, rel)) {
+        return deny(`${rel} is protected: agents may not change the authorities file or its records`, undefined, g);
+      }
+    }
+    return checkEdit(g, rel);
+  }
+
+  if (action.kind === "run") {
+    const split = splitCommand(action.target);
+    if (split.unreadable) return deny(`the command was not allowed because ${split.unreadable}`, undefined, g);
+    for (const target of split.writes) {
+      const d = evaluate(parsed, agent, { kind: "edit", target }, ctx);
+      if (!d.allowed) return deny(`the command writes to ${target}, and ${d.reason}`, d.rule, g);
+    }
+    if (split.parts.length === 0) return deny("the command is empty", undefined, g);
+    let lastRule = "";
+    for (const part of split.parts) {
+      const blocked = g.mayNotRun.find((r) => commandMatches(r, part));
+      if (blocked) return deny(`${agent} may not run "${part}"`, `may not run: ${blocked}`, g);
+      const ok = g.mayRun.find((r) => commandMatches(r, part));
+      if (!ok) return deny(`no "may run" rule for ${agent} covers "${part}"`, undefined, g);
+      lastRule = ok;
+    }
+    const rule = split.parts.length === 1 ? `may run: ${lastRule}` : "may run (every part of the command)";
+    return allow(`${agent} may run "${action.target}"`, rule, g);
+  }
+
+  // Tools other than edits and commands.
+  const tool = action.target;
+  const blocked = g.mayNotUse.find((t) => t.toLowerCase() === tool.toLowerCase() || t === "*");
+  if (blocked) return deny(`${agent} may not use ${tool}`, `may not use: ${blocked}`, g);
+  if (!g.limitsTools) return allow(`${agent} may use ${tool} (no "may use" list limits tools)`, "no may use list", g);
+  const ok = g.mayUse.find((t) => t.toLowerCase() === tool.toLowerCase() || t === "*");
+  if (ok) return allow(`${agent} may use ${tool}`, `may use: ${ok}`, g);
+  return deny(`${tool} is not in ${agent}'s "may use" list`, undefined, g);
+}

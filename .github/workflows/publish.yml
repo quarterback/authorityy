@@ -1,0 +1,64 @@
+name: Test and publish
+
+# Tests run on every push and pull request. Publishing uses npm Trusted
+# Publishing (OIDC) and only runs on a published GitHub Release or a manual run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Build and test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm pack --dry-run
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - name: Use npm version supporting Trusted Publishing
+        run: npm install -g 'npm@^11.5.1'
+      - run: npm ci
+      - name: Check whether this version is already on npm
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if npm view "authorityy@$version" version --json >/dev/null 2>&1; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "authorityy@$version is already on npm; skipping."
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish with provenance
+        if: steps.version.outputs.already_published == 'false'
+        # The first release needs an NPM_TOKEN repository secret, because npm
+        # only offers Trusted Publishing for a package that already exists.
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm run build && npm publish --provenance --access public

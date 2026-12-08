@@ -1,0 +1,58 @@
+{
+  "name": "authorityy",
+  "version": "0.1.0",
+  "description": "An AUTHORITIES.md file that says what each AI agent in a project may do and who said so, with a tamper evident history of every change and every check, stamped with OpenTimestamps. CLI, agent skill and Claude Code hook.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ron Bronson",
+  "keywords": [
+    "agents",
+    "ai-agents",
+    "authorities",
+    "permissions",
+    "claude-code",
+    "hooks",
+    "agent-skill",
+    "opentimestamps",
+    "audit",
+    "accountability"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quarterback/authorityy.git"
+  },
+  "homepage": "https://github.com/quarterback/authorityy#readme",
+  "bugs": {
+    "url": "https://github.com/quarterback/authorityy/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "authorityy": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run clean && npm run build && npm test",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
