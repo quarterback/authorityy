@@ -2,9 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/authorityy)](https://www.npmjs.com/package/authorityy)
 
-One file that says what each AI agent in your project may do, and who said so.
-
-[Visit the authorityy site](https://quarterback.github.io/authorityy/)
+The command line tool for [AUTHORITIES.md](https://quarterback.github.io/authorityy/), one file that says what each AI agent in your project may do, and who said so.
 
 It works with any agent: Claude Code, Codex, Cursor, Gemini CLI, Copilot, or
 one you built yourself. If it can run a shell command or read an agent skill,
