@@ -14,6 +14,7 @@ export interface HookInput {
   tool_name?: string;
   tool_input?: Record<string, unknown>;
   cwd?: string;
+  session_id?: string;
 }
 
 const EDIT_TOOLS: Record<string, string> = {
@@ -40,10 +41,16 @@ export function actionFromHook(input: HookInput): Action {
   return { kind: "use", target: tool };
 }
 
-export const HOOK_COMMAND = "npx --yes authorityy hook --agent claude-code";
+export const HOOK_COMMAND = "authorityy hook --agent claude-code";
+
+/** The npm launcher is not retained in the hook. Prefer the installed project copy,
+ * otherwise use a stable global installation on PATH. */
+export function localHookCommand(): string {
+  return 'if [ -x "./node_modules/.bin/authorityy" ]; then ./node_modules/.bin/authorityy hook --agent claude-code; elif command -v authorityy >/dev/null 2>&1; then authorityy hook --agent claude-code; else echo "authorityy: install locally or globally before starting Claude Code" >&2; exit 2; fi';
+}
 
 /** Add the authorityy hook to .claude/settings.json, keeping everything else. */
-export function installHook(root: string, command = HOOK_COMMAND): { file: string; added: boolean } {
+export function installHook(root: string, command = HOOK_COMMAND, upgrade = false): { file: string; added: boolean } {
   const file = path.join(root, ".claude", "settings.json");
   let settings: Record<string, unknown> = {};
   if (fs.existsSync(file)) {
@@ -55,10 +62,13 @@ export function installHook(root: string, command = HOOK_COMMAND): { file: strin
   }
   const hooks = (settings.hooks ?? {}) as Record<string, unknown>;
   const pre = (Array.isArray(hooks.PreToolUse) ? hooks.PreToolUse : []) as Array<{ matcher?: string; hooks?: Array<{ type: string; command: string }> }>;
-  const present = pre.some((m) => (m.hooks ?? []).some((h) => typeof h.command === "string" && h.command.includes("authorityy hook")));
-  if (present) return { file, added: false };
+  const isOurs = (h: {command?: string}) => typeof h.command === "string" && /(?:^|[\\s/])authorityy hook --agent claude-code(?:\\s|$|;)/.test(h.command);
+  const present = pre.some(m => (m.hooks ?? []).some(isOurs));
+  if (present && !upgrade) return { file, added: false };
+  if (present && pre.some(m => m.matcher === "*" && (m.hooks ?? []).some(h => h.command === command))) return { file, added: false };
+  if (upgrade) for (const m of pre) m.hooks = (m.hooks ?? []).filter(h => !isOurs(h));
   pre.push({ matcher: "*", hooks: [{ type: "command", command }] });
-  hooks.PreToolUse = pre;
+  hooks.PreToolUse = pre.filter(m => (m.hooks ?? []).length > 0);
   settings.hooks = hooks;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(settings, null, 2) + "\n");

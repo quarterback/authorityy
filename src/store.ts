@@ -35,6 +35,7 @@ export interface ReadEntry extends Linked {
   rule?: string;
   file_sha256: string;
   via?: string;
+  session_id?: string;
 }
 
 /** Walk up from start until a folder holds AUTHORITIES.md. */
@@ -69,7 +70,7 @@ export function resolvePaths(root: string, dirOverride?: string): Paths {
 
 /** Project relative paths that agents may never edit. */
 export function protectedPaths(paths: Paths): string[] {
-  const out = [FILE_NAME];
+  const out = [FILE_NAME, ".claude/settings.json", ".claude/settings.local.json"];
   const rel = path.relative(paths.root, paths.dir);
   if (!rel.startsWith("..") && !path.isAbsolute(rel)) out.push(rel.split(path.sep).join("/"));
   return out;
@@ -142,7 +143,7 @@ export interface CheckResult {
  * The one way to ask "may this agent do this?". It records any change to the
  * file first, answers from the file as it is now, and logs the question.
  */
-export function check(paths: Paths, agent: string, action: Action, opts: { now?: Date; via?: string } = {}): CheckResult {
+export function check(paths: Paths, agent: string, action: Action, opts: { now?: Date; via?: string; cwd?: string; sessionId?: string } = {}): CheckResult {
   const now = opts.now ?? new Date();
   if (!fs.existsSync(paths.file)) {
     throw new Error(`No ${FILE_NAME} found in ${paths.root}. Run "authorityy init" to create one.`);
@@ -150,7 +151,7 @@ export function check(paths: Paths, agent: string, action: Action, opts: { now?:
   return withLock(paths.dir, () => {
     const { text, sha, entry } = syncUnlocked(paths, now);
     const parsed = parseAuthorities(text);
-    const decision = evaluate(parsed, agent, action, { root: paths.root, now, protectedPaths: protectedPaths(paths) });
+    const decision = evaluate(parsed, agent, action, { root: paths.root, now, protectedPaths: protectedPaths(paths), cwd: opts.cwd });
     const read = appendLinked(paths.reads, {
       type: "read",
       at: now.toISOString(),
@@ -162,6 +163,7 @@ export function check(paths: Paths, agent: string, action: Action, opts: { now?:
       rule: decision.rule,
       file_sha256: sha,
       via: opts.via,
+      ...(typeof opts.sessionId === "string" && opts.sessionId ? { session_id: opts.sessionId } : {}),
     }) as ReadEntry;
     return { decision, read, change: entry };
   });

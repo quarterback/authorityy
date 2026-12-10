@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { parseAction, todayUtc, type Action } from "./evaluate.js";
-import { actionFromHook, installHook, type HookInput } from "./hook.js";
+import { actionFromHook, installHook, localHookCommand, type HookInput } from "./hook.js";
+import { diagnose } from "./doctor.js";
+import { fileURLToPath } from "node:url";
 import { parseAuthorities } from "./parse.js";
 import { stampHeads } from "./stamp.js";
 import {
@@ -25,7 +26,7 @@ const require = createRequire(import.meta.url);
 const HELP = `authorityy: say what each AI agent in a project may do, and who said so.
 
 Usage:
-  authorityy init [--by "Your Name"] [--agent claude-code]
+  authorityy init --by "Your Name" [--agent claude-code]
       Create AUTHORITIES.md with a starter grant and record it.
   authorityy check <agent> <edit|run|use> <target> [--json]
       Ask whether an agent may do something. Logs the question.
@@ -34,6 +35,8 @@ Usage:
       Claude Code PreToolUse hook. Reads the tool call on stdin.
   authorityy install-hook
       Add the hook to .claude/settings.json in this project.
+  authorityy doctor [--agent claude-code] [--json]
+      Inspect configuration, records, hook activity and permission risks.
   authorityy record
       Record AUTHORITIES.md if it changed. Checks do this on their own.
   authorityy history
@@ -92,17 +95,8 @@ function flag(args: Args, name: string): string | undefined {
 
 function projectPaths(start = process.cwd()): Paths {
   const root = findRoot(start);
-  if (!root) throw new Error(`No ${FILE_NAME} found here or in any parent folder. Run "authorityy init" first.`);
+  if (!root) throw new Error(`No ${FILE_NAME} found here or in any parent folder. Run "authorityy init --by YOUR_NAME" first.`);
   return resolvePaths(root);
-}
-
-function gitUserName(): string | undefined {
-  try {
-    const name = execFileSync("git", ["config", "user.name"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    return name || undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function addDays(date: Date, days: number): Date {
@@ -130,11 +124,13 @@ function cmdInit(args: Args): number {
   const root = process.cwd();
   const file = path.join(root, FILE_NAME);
   const agent = flag(args, "agent") ?? "claude-code";
-  const by = flag(args, "by") ?? gitUserName() ?? "Your Name";
+  const by = flag(args, "by")?.trim();
   if (fs.existsSync(file)) {
     console.log(`${FILE_NAME} already exists. Leaving it as it is.`);
   } else {
-    fs.writeFileSync(file, starterFile(by, agent, new Date()));
+    if (!by || /[\r\n]/.test(by) || by.startsWith("--")) throw new Error('Name the person granting permission: authorityy init --by "Your Name". The tool cannot verify their identity.');
+    if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(agent)) throw new Error("Use a single agent identifier containing letters, numbers, dots, underscores or hyphens.");
+    fs.writeFileSync(file, starterFile(by, agent, new Date()), { flag: "wx" });
     console.log(`Created ${FILE_NAME} with a 30 day grant for ${agent}, granted by ${by}.`);
   }
   const paths = resolvePaths(root);
@@ -195,14 +191,17 @@ function cmdHook(args: Args): number {
   }
   try {
     const action = actionFromHook(input);
-    const root = findRoot(input.cwd ?? process.cwd());
+    const cwd = path.resolve(input.cwd ?? process.cwd());
+    const root = findRoot(process.cwd()) ?? findRoot(cwd);
     if (!root) {
       process.stderr.write(
-        `authorityy: no ${FILE_NAME} found, so this tool call was blocked. Create one with "npx authorityy init", or remove the authorityy hook from .claude/settings.json.\n`,
+        `authorityy: no ${FILE_NAME} found, so this tool call was blocked. Create one with "npx authorityy init --by YOUR_NAME", or remove the authorityy hook from .claude/settings.json.\n`,
       );
       return 2;
     }
-    const { decision } = check(resolvePaths(root), agent, action, { via: "claude-code-hook" });
+    const relative = path.relative(root, cwd);
+    if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) throw new Error("Tool working directory is outside the project.");
+    const { decision } = check(resolvePaths(root), agent, action, { via: "claude-code-hook", cwd, sessionId: input.session_id });
     if (decision.allowed) return 0;
     process.stderr.write(
       `authorityy: ${decision.reason}.${decision.rule ? ` (${decision.rule})` : ""} Ask a person to change ${FILE_NAME} if this should be allowed. Do not edit it yourself.\n`,
@@ -216,10 +215,17 @@ function cmdHook(args: Args): number {
 
 function cmdInstallHook(): number {
   const root = findRoot(process.cwd()) ?? process.cwd();
-  const { file, added } = installHook(root);
+  const { file, added } = installHook(root, localHookCommand(), true);
   console.log(added ? `Added the authorityy hook to ${path.relative(process.cwd(), file) || file}.` : `The authorityy hook is already in ${file}.`);
-  if (!fs.existsSync(path.join(root, FILE_NAME))) console.log(`There is no ${FILE_NAME} yet, so the hook will block every tool call. Run "authorityy init".`);
+  console.log("Start a new Claude Code session, then run authorityy doctor. Configuration alone does not prove the hook is running.");
   return 0;
+}
+
+function cmdDoctor(args: Args): number {
+  const report = diagnose(process.cwd(), flag(args, "agent") ?? "claude-code", String(require("../package.json").version), flag(args, "session"));
+  if (args.bools.has("json")) console.log(JSON.stringify(report, null, 2));
+  else { console.log(`authorityy ${report.version}`); for (const item of report.checks) console.log(`${item.status.toUpperCase()} ${item.name}: ${item.detail}`); }
+  return report.checks.some(item => item.status === "error") ? 1 : 0;
 }
 
 function cmdRecord(): number {
@@ -344,6 +350,8 @@ export async function main(argv: string[]): Promise<number> {
       return cmdHook(args);
     case "install-hook":
       return cmdInstallHook();
+    case "doctor":
+      return cmdDoctor(args);
     case "record":
       return cmdRecord();
     case "history":
@@ -365,7 +373,7 @@ export async function main(argv: string[]): Promise<number> {
 
 const invokedDirectly = (() => {
   try {
-    return fs.realpathSync(process.argv[1] ?? "") === fs.realpathSync(new URL(import.meta.url).pathname);
+    return fs.realpathSync(process.argv[1] ?? "") === fs.realpathSync(fileURLToPath(import.meta.url));
   } catch {
     return false;
   }
