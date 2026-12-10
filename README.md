@@ -2,11 +2,11 @@
 
 [![npm](https://img.shields.io/npm/v/authorityy)](https://www.npmjs.com/package/authorityy)
 
-An open format for setting permissions for coding agents.
+Permissions and audit records for AI coding agents.
 
-Keep [AGENTS.md](https://agents.md/) for project instructions. Add [AUTHORITIES.md](https://quarterback.github.io/authorityy/) to tell agents what they may change or run, who gave them permission and when that permission ends.
+Use AUTHORITIES.md to give each coding agent permission to edit specific files and run specific commands. Name who approved the work and when permission expires. authorityy checks each requested action against the file and logs the decision.
 
-The authorityy command-line tool checks permissions and keeps a record of changes and checks. Use it with Claude Code, Codex, Cursor, Gemini CLI, Copilot or your own tools.
+Use the command-line tool with your existing agent instructions, or install the Claude Code hook to block denied tool calls. AUTHORITIES.md is an open Markdown format.
 
 ## Get started
 

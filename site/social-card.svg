@@ -2,7 +2,7 @@
 <rect width="1200" height="630" fill="#ff5a36"/>
 <g fill="#1a0b2e" font-family="DejaVu Sans, sans-serif">
 <text x="60" y="115" font-size="88" font-weight="700" letter-spacing="-3">AUTHORITIES.md</text>
-<text x="64" y="180" font-size="29" font-weight="600">An open format for setting permissions for coding agents.</text>
+<text x="64" y="180" font-size="29" font-weight="600">Permissions and audit records for AI coding agents.</text>
 </g>
 <rect x="64" y="228" width="1072" height="306" rx="12" fill="#1a0b2e"/>
 <g font-family="DejaVu Sans Mono, monospace" font-size="25" fill="#f6f0ff">

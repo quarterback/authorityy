@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AUTHORITIES.md — Permissions for coding agents</title>
-<meta name="description" content="Set permissions for coding agents in AUTHORITIES.md. Record who grants access, when it ends and what agents ask to do.">
+<meta name="description" content="Set file and command permissions for AI coding agents. Check requests before execution and keep a record of approvals, changes and decisions.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://quarterback.github.io/authorityy/">
 <meta property="og:title" content="AUTHORITIES.md">
-<meta property="og:description" content="Set permissions for coding agents in AUTHORITIES.md. Record who grants access, when it ends and what agents ask to do.">
+<meta property="og:description" content="Set file and command permissions for AI coding agents. Check requests before execution and keep a record of approvals, changes and decisions.">
 <meta property="og:image" content="https://quarterback.github.io/authorityy/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="AUTHORITIES.md — An example AUTHORITIES.md file and the command to create one.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AUTHORITIES.md">
-<meta name="twitter:description" content="Set permissions for coding agents in AUTHORITIES.md. Record who grants access, when it ends and what agents ask to do.">
+<meta name="twitter:description" content="Set file and command permissions for AI coding agents. Check requests before execution and keep a record of approvals, changes and decisions.">
 <meta name="twitter:image" content="https://quarterback.github.io/authorityy/social-card.png">
 <meta name="twitter:image:alt" content="AUTHORITIES.md — An example AUTHORITIES.md file and the command to create one.">
 <link rel="preconnect" href="https://api.fontshare.com">
@@ -58,8 +58,8 @@ pre{overflow-x:auto;margin:0}
 <header class="band top">
   <div class="wrap">
     <h1>AUTHORITIES.md</h1>
-    <p class="lede">An open format for setting permissions for coding agents.</p>
-    <p class="stand">Keep <a href="https://agents.md/">AGENTS.md</a> for project instructions. Add AUTHORITIES.md to tell agents what they may change or run, who gave them permission and when that permission ends. Use authorityy to check permissions and keep a record of changes.</p>
+    <p class="lede">Permissions and audit records for AI coding agents.</p>
+    <p class="stand">Use AUTHORITIES.md to give each coding agent permission to edit specific files and run specific commands. Name who approved the work and when permission expires. authorityy checks each requested action against the file and logs the decision. An active Claude Code hook blocks denied calls.</p>
     <div class="install">
       <div class="cmd"><code id="cmd">npx authorityy init --by &quot;Your Name&quot;</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
     </div>
@@ -88,7 +88,7 @@ pre{overflow-x:auto;margin:0}
 </style>
 <section class="band file" aria-labelledby="file-h">
   <div class="wrap">
-    <h2 id="file-h">Example AUTHORITIES.md</h2>
+    <h2 id="file-h">What can an agent do?</h2>
     <p class="soft">Add a section for each agent. List the files it may change and the commands it may run. Include the name of the person granting permission and an end date.</p>
     <div class="pair">
       <div>
@@ -137,7 +137,7 @@ pre{overflow-x:auto;margin:0}
 </style>
 <section class="band rec" aria-labelledby="rec-h">
   <div class="wrap">
-    <h2 id="rec-h">Permission records</h2>
+    <h2 id="rec-h">See who approved what</h2>
     <p>Use authorityy to keep a change history and a log of permission checks. By default, the records live in <code>.authorityy/</code>.</p>
     <div class="grid">
       <div>
