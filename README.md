@@ -1,40 +1,30 @@
-# Authorities.md
+# AUTHORITIES.md
 
 [![npm](https://img.shields.io/npm/v/authorityy)](https://www.npmjs.com/package/authorityy)
 
-CLI and open Markdown format for [AUTHORITIES.md](https://quarterback.github.io/authorityy/). Declare what each AI agent in a repository may edit, run, or use, who granted the permission, and when it expires.
+An open format for setting permissions for coding agents.
 
-Compatible with Claude Code, Codex, Cursor, Gemini CLI, Copilot, and custom agents. Any agent that can run a shell command or load an Agent Skill can check `AUTHORITIES.md` before acting.
+Keep [AGENTS.md](https://agents.md/) for project instructions. Add [AUTHORITIES.md](https://quarterback.github.io/authorityy/) to tell agents what they may change or run, who gave them permission and when that permission ends.
 
-## Quick start
+The authorityy command-line tool checks permissions and keeps a record of changes and checks. Use it with Claude Code, Codex, Cursor, Gemini CLI, Copilot or your own tools.
 
-Initialize `AUTHORITIES.md` in your repository root:
+## Get started
 
-```bash
+Create the file at the root of your repository:
+
+```sh
 npx authorityy init --by "Your Name"
 ```
 
-Name the person granting permission explicitly. The tool does not verify identity or infer it from Git. Initialize for a specific agent name:
+This creates a starter grant for Claude Code. Review it before putting it to use. Use `--agent codex` to start with Codex instead. Enter the name of the person granting permission. authorityy does not verify their identity.
 
-```bash
-npx authorityy init --by "Your Name" --agent codex
-```
-
-Validate syntax and rule constraints at any time:
-
-```bash
-npx authorityy lint
-```
-
-## Example `AUTHORITIES.md`
-
-Define one `## <agent>` section per agent. Lists are comma-separated.
+## Example
 
 ```markdown
 ## claude-code
 may edit: src/**, test/**, docs/**
-may run: npm test, npm run build, git status, git diff, git log
-may not run: git push, rm
+may run: npm test, npm run build, git status, git push origin claude/*
+may not run: git push origin main, rm
 granted by: Ron Bronson
 granted: 2026-12-07
 expires: 2027-01-06
@@ -48,145 +38,119 @@ expires: 2026-12-21
 note: docs only until the migration lands
 ```
 
-## Check permissions
+## Connect your agent
 
-Run `check` before editing files, executing shell commands, or invoking external tools:
+### Agent instructions
 
-```bash
-$ npx authorityy check claude-code edit src/index.ts
-allowed: claude-code edit src/index.ts
-  rule: may edit: src/**
-  granted by Ron Bronson, until 2027-01-06
-  logged as read #1
-
-$ npx authorityy check codex run git push origin main
-denied: codex run git push origin main
-  granted by Ron Bronson, until 2026-12-21
-  why: no "may run" rule for codex covers "git push origin main"
-  logged as read #2
-```
-
-- Exit code `0`: allowed.
-- Exit code `1`: denied.
-- Pass `--json` for machine-readable output.
-
-## Connect your agents
-
-Choose one or combine multiple integration methods.
-
-### 1. Agent Skill
-
-Install the portable skill for any agent that supports Agent Skills:
-
-```bash
-npx skills add quarterback/authorityy
-```
-
-Instructs the agent to locate its section in `AUTHORITIES.md`, run `check` before acting, stop immediately on denial, and never modify `AUTHORITIES.md` or its records.
-
-### 2. Instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`)
-
-Add these rules directly to your repository's agent instructions:
+Add a short section to AGENTS.md or your agent's instructions file:
 
 ```markdown
 ## Permissions
-- Before editing files, running commands, or using external tools, run `npx authorityy check <agent-name> <edit|run|use> <target>`.
-- Stop immediately and report to the user if the command exits with `1`.
-- Never edit `AUTHORITIES.md` or `.authorityy/` records.
+
+- Check AUTHORITIES.md before editing files, running commands or using tools.
+- Run npx authorityy check with your agent name, action and target.
+- If a check denies an action, stop and ask the person granting permission.
+- Leave AUTHORITIES.md and its records unchanged.
 ```
 
-### 3. Claude Code hook
+### Agent skill
 
-Enforce checks automatically via `PreToolUse` in `.claude/settings.json`:
+For agents that support skills:
 
-```bash
+```sh
+npx skills add quarterback/authorityy
+```
+
+### Claude Code
+
+Install authorityy and add its hook:
+
+```sh
 npm install --save-dev --save-exact authorityy@0.2.0
 npx authorityy install-hook
 ```
 
-- Denied tool calls are blocked before execution, and Claude receives the denial reason and matching rule.
-- Allowed tool calls proceed to Claude Code's standard permission prompts (`authorityy` only narrows permissions).
-- The hook uses an installed local or global executable, without running npm on each call. Run `install-hook` again to replace the old launcher. Restart Claude Code and make a harmless tool call, then run `npx authorityy doctor`.
+The hook checks tool calls before they run. Claude Code's own permissions still apply. The hook uses the installed copy of authorityy rather than downloading it for each call.
 
-## Format specification
+If you installed an earlier hook, run `install-hook` again. Start a new Claude Code session, make a tool call and run `npx authorityy doctor` to check the setup.
 
-Each agent section uses a `##` heading followed by `key: value` lines.
+## Check an action
 
-| Key | Behavior |
-|---|---|
-| `may edit` | Allowed file paths. `src/**` matches recursively; a directory name matches its contents. |
-| `may run` | Allowed commands matched by whole-word prefix. A restricted argument pattern such as `git push origin claude/*` matches one branch segment and no extra arguments. |
-| `may use` | Allowlist of external tools. Omit to allow tools other than file edits and shell commands. |
-| `may not edit`, `may not run`, `may not use` | Explicit denials. Always take precedence over `may` rules. |
-| `granted by` | **Required.** Human approver name. Missing values result in denial. |
-| `granted` | Start date (`YYYY-MM-DD`). Future dates are denied. |
-| `expires` | Expiration date (`YYYY-MM-DD`). Past dates are denied. |
-| `note` | Human-readable context or scope notes. |
+```sh
+npx authorityy check claude-code edit src/index.ts
+npx authorityy check claude-code run npm test
+npx authorityy check claude-code use WebFetch
+```
 
-### Evaluation rules
+A check returns 0 if allowed and 1 if denied. It names the rule that applies, if any. Add `--json` for scripts.
 
-- **Default deny for edits and commands:** Unmatched edits and commands are denied. Other tools are allowed unless limited by a `may use` or `may not use` rule.
-- **Section integrity:** Missing agent sections or duplicate agent sections are denied.
-- **Protected paths:** Direct edit checks deny changes to `AUTHORITIES.md`, its records and Claude Code settings. This is not filesystem isolation.
-- **Compound commands:** Chained or piped commands (`&&`, `|`, `;`) are allowed only if every segment is allowed. Output redirects (`> file`) are evaluated as file edits. Command substitution (`$(...)` and backticks) is always denied.
+## File format
+
+Add a level-two Markdown heading for each agent. Use the following fields. Separate list items with commas.
+
+| Field | What it means |
+| --- | --- |
+| `may edit` | Files and folders the agent may change. |
+| `may run` | Commands the agent may run. |
+| `may use` | Other tools the agent may use. If omitted, other tools are allowed unless listed under `may not use`. |
+| `may not edit`, `may not run`, `may not use` | Exceptions to the permissions above. |
+| `granted by` | Name of the person granting permission. Required. |
+| `granted` | Start date, in YYYY-MM-DD format. |
+| `expires` | Last day permission applies, in YYYY-MM-DD format. |
+| `note` | Optional notes. |
+
+File patterns such as `src/**` cover files in that folder and its subfolders. Command rules normally match the beginning of a command by whole words: `npm test` also permits `npm test -- --watch`. A pattern such as `git push origin claude/*` allows one branch name under `claude/`, without additional arguments. Deny rules take precedence.
+
+Run `npx authorityy lint` to check the file.
 
 ## Check your setup
 
 ```sh
 npx authorityy doctor
-npx authorityy doctor --agent claude-code --session SESSION_ID --json
 ```
 
-Doctor reports the installed version, grant status, hook configuration, recorded hook activity, record integrity and storage risks. A recorded hook call does not prove the hook is active in your current session unless the session matches; even then it is evidence of a past check, not a guarantee of future enforcement.
+Doctor checks your file, grants, hook settings and records. It also reports whether a hook check has been recorded. To look for checks from a particular session, add `--session SESSION_ID`. Add `--json` for scripts.
 
-## Shell and filesystem limits
+## Review permissions and changes
 
-Checks reject unsupported shell syntax, inline interpreter code, in-place sed edits, shell wrappers and force or bulk pushes. Quoted literal arguments and ordinary output redirects are supported. A branch wildcard matches a single safe segment, not arbitrary shell globbing.
-
-Allowed scripts, package managers and other programs can still write files or launch processes that the checker cannot inspect. Use operating-system permissions or a sandbox to protect files, hook settings and logs. Keep the installed hook executable outside agent write access for stronger assurance. This tool is not a sandbox.
-
-## Audit & history
-
-`authorityy` maintains two append-only logs:
-
-1. **Change history:** Every version of `AUTHORITIES.md`, approver, and timestamp, linked by cryptographic fingerprints so deleting or altering past entries invalidates subsequent entries.
-2. **Read log:** Every permission check, decision, matching rule, and exact `AUTHORITIES.md` version hash evaluated.
-
-```bash
-npx authorityy history                          # list grants and file changes over time
-npx authorityy show --at 2026-12-07T15:00:00Z   # print AUTHORITIES.md as it existed at timestamp
-npx authorityy reads --agent claude-code        # list permission checks and outcomes for an agent
-npx authorityy verify                           # verify hash chains and detect tampering
+```sh
+npx authorityy history
+npx authorityy show --at 2026-12-07T15:00:00Z
+npx authorityy reads --agent claude-code
+npx authorityy verify
 ```
 
-## OpenTimestamps proofs
+authorityy keeps a history of file changes and a log of permission checks in `.authorityy/`. Each entry contains a hash of the previous entry, which helps detect changes to the saved records. The read log stays out of Git by default.
 
-Stamp the latest record entries to prove they existed at a specific point in time without exposing file contents:
+Use `npx authorityy stamp` to timestamp the records with [OpenTimestamps](https://opentimestamps.org/). Only a salted hash is sent to the timestamp service. Proofs start out pending. Use the [ots client](https://github.com/opentimestamps/opentimestamps-client) to complete and verify them.
 
-```bash
-npx authorityy stamp
-```
-
-`authorityy` submits only a salted hash to OpenTimestamps calendar servers. Once Bitcoin attestation completes (typically a few hours), upgrade and verify the proof using the [ots client](https://github.com/opentimestamps/opentimestamps-client):
-
-```bash
+```sh
 ots upgrade .authorityy/stamps/changes-3.a.pool.opentimestamps.org.ots
 ots verify -d <digest> .authorityy/stamps/changes-3.a.pool.opentimestamps.org.ots
 ```
 
-Find `<digest>` in the corresponding entry of `.authorityy/stamps.jsonl`.
+Find the digest in the matching entry in `.authorityy/stamps.jsonl`.
 
-## Storage & isolation
+## Common questions
 
-By default, records are written to `.authorityy/` alongside `AUTHORITIES.md`. `init` configures `.gitignore` to keep the read log local while allowing change history and stamps to be committed.
+### Can I change permissions later?
 
-To prevent agents with shell access from modifying records directly, store logs in a directory owned by a separate user or outside the agent's write scope:
+Yes. Edit the file as work changes. Checks use the current file. authorityy records changes when you run a check or `authorityy record`.
 
-```bash
-export AUTHORITYY_DIR=/var/lib/authorityy/my-project
-```
+### What happens when a command is denied?
 
-## Requirements & license
+The check explains why. An active Claude Code hook blocks the call. Agents using instructions or skills need to follow the result themselves.
 
-- **Runtime:** Node.js 20 or later (zero runtime dependencies).
-- **License:** MIT
+### Can authorityy stop a script from changing a protected file?
+
+No. It checks proposed actions, not everything a program does once it runs. It rejects some shell constructs, including command substitution, inline interpreter code and force-pushes. It checks ordinary output redirects against file permissions. An allowed script can still write files or launch other programs.
+
+Use a sandbox or operating-system permissions to protect files, hook settings and the installed tool. You can also move the records outside the repository with `AUTHORITYY_DIR`. The location must be protected from agent writes while remaining writable by the process that records checks.
+
+### Does installing the hook mean it is running?
+
+Not necessarily. Start a new session and use doctor to look for recorded hook checks. Past checks do not guarantee that future calls will be checked.
+
+## Requirements
+
+Node.js 20 or later. No runtime dependencies. MIT license.

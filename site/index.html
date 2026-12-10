@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AUTHORITIES.md — Permissions for coding agents</title>
-<meta name="description" content="An open Markdown format for defining coding agent permissions, who grants them and when they expire. Check permissions and record changes with authorityy.">
+<meta name="description" content="Set permissions for coding agents in AUTHORITIES.md. Record who grants access, when it ends and what agents ask to do.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://quarterback.github.io/authorityy/">
 <meta property="og:title" content="AUTHORITIES.md">
-<meta property="og:description" content="An open Markdown format for defining coding agent permissions, who grants them and when they expire. Check permissions and record changes with authorityy.">
+<meta property="og:description" content="Set permissions for coding agents in AUTHORITIES.md. Record who grants access, when it ends and what agents ask to do.">
 <meta property="og:image" content="https://quarterback.github.io/authorityy/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AUTHORITIES.md — An open format for coding agent permissions. Example grant and check command.">
+<meta property="og:image:alt" content="AUTHORITIES.md — An example AUTHORITIES.md file and the command to create one.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AUTHORITIES.md">
-<meta name="twitter:description" content="An open Markdown format for defining coding agent permissions, who grants them and when they expire. Check permissions and record changes with authorityy.">
+<meta name="twitter:description" content="Set permissions for coding agents in AUTHORITIES.md. Record who grants access, when it ends and what agents ask to do.">
 <meta name="twitter:image" content="https://quarterback.github.io/authorityy/social-card.png">
-<meta name="twitter:image:alt" content="AUTHORITIES.md — An open format for coding agent permissions. Example grant and check command.">
+<meta name="twitter:image:alt" content="AUTHORITIES.md — An example AUTHORITIES.md file and the command to create one.">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,700&f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
 <style>
@@ -58,8 +58,8 @@ pre{overflow-x:auto;margin:0}
 <header class="band top">
   <div class="wrap">
     <h1>AUTHORITIES.md</h1>
-    <p class="lede">An open format for defining what coding agents may do.</p>
-    <p class="stand">Keep <a href="https://agents.md/">AGENTS.md</a> for project instructions. Use AUTHORITIES.md to specify each agent’s permissions, who granted them and when they expire. The authorityy command-line tool checks those permissions and records changes to the file.</p>
+    <p class="lede">An open format for setting permissions for coding agents.</p>
+    <p class="stand">Keep <a href="https://agents.md/">AGENTS.md</a> for project instructions. Add AUTHORITIES.md to tell agents what they may change or run, who gave them permission and when that permission ends. Use authorityy to check permissions and keep a record of changes.</p>
     <div class="install">
       <div class="cmd"><code id="cmd">npx authorityy init --by &quot;Your Name&quot;</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
     </div>
@@ -89,7 +89,7 @@ pre{overflow-x:auto;margin:0}
 <section class="band file" aria-labelledby="file-h">
   <div class="wrap">
     <h2 id="file-h">Example AUTHORITIES.md</h2>
-    <p class="soft">Give each agent a section. List the files it may edit, commands it may run and any exceptions. Name the person granting permission and set an expiration date. Checks deny edits to AUTHORITIES.md and its records.</p>
+    <p class="soft">Add a section for each agent. List the files it may change and the commands it may run. Include the name of the person granting permission and an end date.</p>
     <div class="pair">
       <div>
         <p class="label">Example AUTHORITIES.md</p>
@@ -146,11 +146,11 @@ pre{overflow-x:auto;margin:0}
       </div>
       <div>
         <h3>Read log</h3>
-        <p>Each recorded check includes the request, the result, the applicable rule and the version of AUTHORITIES.md used.</p>
+        <p>What the agent asked to do, whether the check allowed it and which version of the file it used.</p>
       </div>
       <div>
         <h3>Timestamps</h3>
-        <p>Use <a href="https://opentimestamps.org/">OpenTimestamps</a> to create a timestamp proof for either record. The service receives a salted hash, not the record itself.</p>
+        <p>Use <a href="https://opentimestamps.org/">OpenTimestamps</a> to show when a record existed without sharing its contents.</p>
       </div>
     </div>
   </div>
@@ -171,7 +171,7 @@ pre{overflow-x:auto;margin:0}
       </div>
       <div>
         <h3>Review permissions as work changes</h3>
-        <p>Update grants when agents take on new tasks. Use <code>npx authorityy history</code> to review changes and <code>npx authorityy verify</code> to check the records for inconsistencies.</p>
+        <p>Change permissions as work changes. Run <code>npx authorityy history</code> to see earlier grants or <code>npx authorityy verify</code> to check the records.</p>
       </div>
     </div>
   </div>
@@ -200,12 +200,12 @@ pre{overflow-x:auto;margin:0}
       </div>
       <div>
         <h3>Claude Code hook</h3>
-        <p>Install authorityy locally or globally, then add the hook. Start a new session and run <code>npx authorityy doctor</code> after a tool call to check the setup.</p>
+        <p>Install authorityy and add its hook. Start a new Claude Code session, make a tool call and run <code>npx authorityy doctor</code> to check the setup.</p>
         <div class="line"><code id="c2">npm install --save-dev --save-exact authorityy@0.2.0 &amp;&amp; npx authorityy install-hook</code><button class="copy" type="button" data-copy="c2">Copy</button></div>
       </div>
     </div>
-    <h3 style="margin-top:30px">Enforcement</h3>
-    <p>Instructions and skills rely on the agent following them. Use a hook or another enforced check where available. Keep permission records outside the agent’s write access if you need stronger protection. Allowed shell programs can still modify files outside the edit list. Use filesystem isolation for that protection. authorityy does not replace a sandbox or your agent’s existing permissions.</p>
+    <h3 style="margin-top:30px">What does authorityy check?</h3>
+    <p>authorityy checks proposed actions. An active hook blocks denied calls. Instructions and skills depend on the agent following them. An allowed program can still change other files, so use a sandbox or operating-system permissions to protect those files.</p>
   </div>
 </section>
 
@@ -217,7 +217,7 @@ pre{overflow-x:auto;margin:0}
 <footer class="band foot">
   <div class="wrap">
     <p>Made by <a href="https://ronbronson.com">Ron Bronson</a>. MIT license.</p>
-    <p><a href="https://github.com/quarterback/authorityy#the-file">File format and documentation</a></p>
+    <p><a href="https://github.com/quarterback/authorityy#file-format">File format and documentation</a></p>
   </div>
 </footer>
 
