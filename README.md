@@ -4,11 +4,16 @@
 
 One file that says what each AI agent in your project may do, and who said so.
 
+It works with any agent: Claude Code, Codex, Cursor, Gemini CLI, Copilot, or
+one you built yourself. If it can run a shell command or read an agent skill,
+it can check AUTHORITIES.md before it acts.
+
 ```
 npx authorityy init
 ```
 
-That creates `AUTHORITIES.md`:
+That creates `AUTHORITIES.md`. Each agent gets its own section, named however
+you like:
 
 ```markdown
 ## claude-code
@@ -18,7 +23,17 @@ may not run: git push, rm
 granted by: Ron Bronson
 granted: 2026-12-07
 expires: 2027-01-06
+
+## codex
+may edit: docs/**
+may run: npm test
+granted by: Ron Bronson
+granted: 2026-12-07
+expires: 2026-12-21
+note: docs only until the migration lands
 ```
+
+To start with a different agent, run `npx authorityy init --agent codex`.
 
 Agents ask before they act. People change the file. authorityy keeps two
 records next to it:
@@ -39,6 +54,8 @@ anyone change that after the fact.
 
 ## Ask
 
+Any agent, script or CI job can ask with one command:
+
 ```
 $ npx authorityy check claude-code edit src/index.ts
 allowed: claude-code edit src/index.ts
@@ -46,18 +63,37 @@ allowed: claude-code edit src/index.ts
   granted by Ron Bronson, until 2027-01-06
   logged as read #1
 
-$ npx authorityy check claude-code run git push origin main
-denied: claude-code run git push origin main
-  rule: may not run: git push
-  granted by Ron Bronson, until 2027-01-06
-  why: claude-code may not run "git push origin main"
+$ npx authorityy check codex run git push origin main
+denied: codex run git push origin main
+  granted by Ron Bronson, until 2026-12-21
+  why: no "may run" rule for codex covers "git push origin main"
   logged as read #2
 ```
 
 Exit code 0 means allowed and 1 means denied, so scripts and CI can use it.
 Add `--json` for machine output.
 
-## Make Claude Code ask every time
+## Connect your agents
+
+There are three ways in. Use whichever your agent supports.
+
+**The agent skill.** Works with any agent that reads agent skills.
+
+```
+npx skills add quarterback/authorityy
+```
+
+It tells an agent to find its section, check before it acts, stop when denied,
+and never touch the file or its records.
+
+**The check command.** Works with anything that can run a command. Put a line
+in your agent's instructions file (AGENTS.md, CLAUDE.md, .cursorrules or
+similar) telling it to run `npx authorityy check <its name> ...` before it
+edits, runs or uses something, or call it from your own hooks, wrappers and
+CI steps.
+
+**The Claude Code hook.** For Claude Code, authorityy can also block denied
+calls on its own, so the agent doesn't have to remember to ask.
 
 ```
 npx authorityy install-hook
@@ -72,17 +108,6 @@ do.
 The hook runs through `npx`, which is slower than a global install. For speed,
 run `npm install -g authorityy` and change the hook command to
 `authorityy hook --agent claude-code`.
-
-## Teach any agent to ask
-
-The repo ships an agent skill:
-
-```
-npx skills add quarterback/authorityy
-```
-
-It tells an agent to find its section, check before it acts, stop when denied,
-and never touch the file or its records.
 
 ## The file
 
