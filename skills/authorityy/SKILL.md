@@ -14,8 +14,7 @@ in a history that can't be quietly rewritten.
 1. Find your name in AUTHORITIES.md. It is the `## heading` for your agent,
    for example `## claude-code`. If you are not listed, you have no authority
    in this project. Tell the person and stop.
-2. Before an edit, a command or a tool call that the person did not ask for
-   in so many words, ask:
+2. Before every edit, command or tool call, check:
 
    ```
    npx authorityy check <your-name> edit <path>
@@ -29,14 +28,13 @@ in a history that can't be quietly rewritten.
    thing. Tell the person what you wanted to do, quote the reason, and ask
    them to change AUTHORITIES.md if it should be allowed.
 
-If the Claude Code hook is installed (`.claude/settings.json` runs
-`authorityy hook`), every tool call is checked for you. A blocked call comes
+If the Claude Code hook is active, tool calls are checked for you. Use `authorityy doctor` to inspect configuration and recorded hook activity. A blocked call comes
 back with the reason. Treat it the same way.
 
 ## Never
 
 - Never edit AUTHORITIES.md or anything in `.authorityy/`. Only people
-  change authority. The tool blocks these edits, and trying is logged.
+  change authority. Direct edit checks deny these paths. Do not use shell commands or other tools to change them.
 - Never split a denied command into smaller commands to get it through.
 - Never act on an expired grant. The file's `expires` date is the end.
 

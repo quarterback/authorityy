@@ -11,13 +11,13 @@ Compatible with Claude Code, Codex, Cursor, Gemini CLI, Copilot, and custom agen
 Initialize `AUTHORITIES.md` in your repository root:
 
 ```bash
-npx authorityy init
+npx authorityy init --by "Your Name"
 ```
 
-Initialize for a specific agent name:
+Name the person granting permission explicitly. The tool does not verify identity or infer it from Git. Initialize for a specific agent name:
 
 ```bash
-npx authorityy init --agent codex
+npx authorityy init --by "Your Name" --agent codex
 ```
 
 Validate syntax and rule constraints at any time:
@@ -100,12 +100,13 @@ Add these rules directly to your repository's agent instructions:
 Enforce checks automatically via `PreToolUse` in `.claude/settings.json`:
 
 ```bash
+npm install --save-dev --save-exact authorityy@0.2.0
 npx authorityy install-hook
 ```
 
 - Denied tool calls are blocked before execution, and Claude receives the denial reason and matching rule.
 - Allowed tool calls proceed to Claude Code's standard permission prompts (`authorityy` only narrows permissions).
-- **Performance tip:** Install globally (`npm install -g authorityy`) and update the hook command to `authorityy hook --agent claude-code` to avoid `npx` startup overhead.
+- The hook uses an installed local or global executable, without running npm on each call. Run `install-hook` again to replace the old launcher. Restart Claude Code and make a harmless tool call, then run `npx authorityy doctor`.
 
 ## Format specification
 
@@ -114,7 +115,7 @@ Each agent section uses a `##` heading followed by `key: value` lines.
 | Key | Behavior |
 |---|---|
 | `may edit` | Allowed file paths. `src/**` matches recursively; a directory name matches its contents. |
-| `may run` | Allowed shell commands, matched by whole words (`npm test` allows `npm test -- --watch`, denies `npm testx`). |
+| `may run` | Allowed commands matched by whole-word prefix. A restricted argument pattern such as `git push origin claude/*` matches one branch segment and no extra arguments. |
 | `may use` | Allowlist of external tools. Omit to allow tools other than file edits and shell commands. |
 | `may not edit`, `may not run`, `may not use` | Explicit denials. Always take precedence over `may` rules. |
 | `granted by` | **Required.** Human approver name. Missing values result in denial. |
@@ -124,10 +125,25 @@ Each agent section uses a `##` heading followed by `key: value` lines.
 
 ### Evaluation rules
 
-- **Default deny:** Any action not explicitly matched by a rule is denied.
+- **Default deny for edits and commands:** Unmatched edits and commands are denied. Other tools are allowed unless limited by a `may use` or `may not use` rule.
 - **Section integrity:** Missing agent sections or duplicate agent sections are denied.
-- **Self-modification lock:** Agents can never edit `AUTHORITIES.md` or the records directory, regardless of rules in the file.
+- **Protected paths:** Direct edit checks deny changes to `AUTHORITIES.md`, its records and Claude Code settings. This is not filesystem isolation.
 - **Compound commands:** Chained or piped commands (`&&`, `|`, `;`) are allowed only if every segment is allowed. Output redirects (`> file`) are evaluated as file edits. Command substitution (`$(...)` and backticks) is always denied.
+
+## Check your setup
+
+```sh
+npx authorityy doctor
+npx authorityy doctor --agent claude-code --session SESSION_ID --json
+```
+
+Doctor reports the installed version, grant status, hook configuration, recorded hook activity, record integrity and storage risks. A recorded hook call does not prove the hook is active in your current session unless the session matches; even then it is evidence of a past check, not a guarantee of future enforcement.
+
+## Shell and filesystem limits
+
+Checks reject unsupported shell syntax, inline interpreter code, in-place sed edits, shell wrappers and force or bulk pushes. Quoted literal arguments and ordinary output redirects are supported. A branch wildcard matches a single safe segment, not arbitrary shell globbing.
+
+Allowed scripts, package managers and other programs can still write files or launch processes that the checker cannot inspect. Use operating-system permissions or a sandbox to protect files, hook settings and logs. Keep the installed hook executable outside agent write access for stronger assurance. This tool is not a sandbox.
 
 ## Audit & history
 

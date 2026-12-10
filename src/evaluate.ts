@@ -73,7 +73,7 @@ function words(s: string): string[] {
 }
 
 /** "npm test" covers "npm test" and "npm test -- --watch" but not "npm testx". */
-export function commandMatches(rule: string, command: string): boolean {
+export function commandMatches(rule: string, command: string, denyPattern = false): boolean {
   const r = words(rule);
   if (r.length === 1 && r[0] === "*") return true;
   const c = words(command);
@@ -81,7 +81,7 @@ export function commandMatches(rule: string, command: string): boolean {
   // Explicit patterns match one argument, never options or refspecs. A pattern
   // rule is exact-arity; suffix arguments cannot widen its scope.
   const patterned = r.some(w => w.includes("*"));
-  if (patterned && c.length !== r.length) return false;
+  if (patterned && !denyPattern && c.length !== r.length) return false;
   return r.every((w, i) => {
     if (!w.includes("*")) return w === c[i];
     // Restrict wildcard use to a literal prefix and one safe branch/path segment.
@@ -162,6 +162,7 @@ export function splitCommand(command: string): SplitCommand {
     }
     if (ch === "'" || ch === '"') { quote = ch; started = true; continue; }
     if (ch === " " || ch === "\t") { flush(); continue; }
+    if (ch === "#" && !started) { bad = "shell comments are unsupported"; break; }
     if (ch === "\r") { bad = "carriage returns are unsupported"; continue; }
     if (ch === ">" || ch === "<") {
       // Allow the common stderr-to-stdout descriptor merge only.
@@ -241,7 +242,7 @@ export function evaluate(parsed: ParseResult, agent: string, action: Action, ctx
       const first = words(part)[0];
       if (!/^[A-Za-z0-9_.-]+$/.test(first)) return deny("path-qualified commands are not supported", undefined, g);
       if (first === "git" && (words(part)[1]?.startsWith("-") || words(part).some(w => w.startsWith("--exec")))) return deny("git global options require a separate human operation", undefined, g);
-      const blocked = g.mayNotRun.find((r) => commandMatches(r, part));
+      const blocked = g.mayNotRun.find((r) => commandMatches(r, part, true));
       if (blocked) return deny(`${agent} may not run "${part}"`, `may not run: ${blocked}`, g);
       const ok = g.mayRun.find((r) => commandMatches(r, part));
       if (!ok) return deny(`no "may run" rule for ${agent} covers "${part}"`, undefined, g);

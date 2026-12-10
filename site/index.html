@@ -50,7 +50,7 @@ pre{overflow-x:auto;margin:0}
 .stand{font-size:18px;max-width:58ch}
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:28px 0 14px}
 .cmd{display:flex;align-items:center;gap:14px;background:var(--plum);color:#f6f0ff;padding:14px 14px 14px 20px;border-radius:10px;font-size:18px}
-.cmd code{white-space:nowrap}
+.cmd code{white-space:normal;overflow-wrap:anywhere}
 .copy{font:600 15px "General Sans",system-ui,sans-serif;background:var(--lime);color:var(--plum);border:0;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
 .links{display:flex;flex-wrap:wrap;gap:8px 22px;font-weight:600}
 .fine{font-size:15px;margin-top:10px}
@@ -61,7 +61,7 @@ pre{overflow-x:auto;margin:0}
     <p class="lede">An open format for defining what coding agents may do.</p>
     <p class="stand">Keep <a href="https://agents.md/">AGENTS.md</a> for project instructions. Use AUTHORITIES.md to specify each agent’s permissions, who granted them and when they expire. The authorityy command-line tool checks those permissions and records changes to the file.</p>
     <div class="install">
-      <div class="cmd"><code id="cmd">npx authorityy init</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
+      <div class="cmd"><code id="cmd">npx authorityy init --by &quot;Your Name&quot;</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
     </div>
     <div class="links">
       <a href="https://github.com/quarterback/authorityy">authorityy on GitHub</a>
@@ -167,7 +167,7 @@ pre{overflow-x:auto;margin:0}
     <div class="two">
       <div>
         <h3>Add the file to your project</h3>
-        <p>Run <code>npx authorityy init</code> at the root of your repository. Edit the generated file to match your project. Run <code>npx authorityy lint</code> to check the format.</p>
+        <p>Run <code>npx authorityy init --by &quot;Your Name&quot;</code> at the root of your repository. Edit the generated file to match your project. Run <code>npx authorityy lint</code> to check the format.</p>
       </div>
       <div>
         <h3>Review permissions as work changes</h3>
@@ -200,12 +200,12 @@ pre{overflow-x:auto;margin:0}
       </div>
       <div>
         <h3>Claude Code hook</h3>
-        <p>Install a PreToolUse hook to check Claude Code’s tool calls before execution. The hook blocks calls that authorityy denies.</p>
-        <div class="line"><code id="c2">npx authorityy install-hook</code><button class="copy" type="button" data-copy="c2">Copy</button></div>
+        <p>Install authorityy locally or globally, then add the hook. Start a new session and run <code>npx authorityy doctor</code> after a tool call to check the setup.</p>
+        <div class="line"><code id="c2">npm install --save-dev --save-exact authorityy@0.2.0 &amp;&amp; npx authorityy install-hook</code><button class="copy" type="button" data-copy="c2">Copy</button></div>
       </div>
     </div>
     <h3 style="margin-top:30px">Enforcement</h3>
-    <p>Instructions and skills rely on the agent following them. Use a hook or another enforced check where available. Keep permission records outside the agent’s write access if you need stronger protection. authorityy does not replace a sandbox or your agent’s existing permissions.</p>
+    <p>Instructions and skills rely on the agent following them. Use a hook or another enforced check where available. Keep permission records outside the agent’s write access if you need stronger protection. Allowed shell programs can still modify files outside the edit list. Use filesystem isolation for that protection. authorityy does not replace a sandbox or your agent’s existing permissions.</p>
   </div>
 </section>
 
