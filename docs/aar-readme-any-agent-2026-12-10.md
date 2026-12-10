@@ -25,7 +25,7 @@ it is clear the file and its checks work with any agent.
 ## What did not change
 
 No code changes. The CLI, the hook, the skill and the rest of the README are
-as they were. All 40 tests pass.
+as they were. All 40 tests pass. Version bumped to 0.1.1 so the npm page picks up the new README at the next release.
 
 ## Checked
 
