@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>authorityy</title>
+<meta name="description" content="One file that says what each AI agent in your project may do, and who said so. Works with any agent.">
+<meta property="og:title" content="authorityy">
+<meta property="og:description" content="One file that says what each AI agent in your project may do, and who said so.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,700&f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE plain and direct, like a good permit office that is also fun to visit
+   IDEA the page behaves like the file itself: a written grant you can read
+   PICTURE the sample AUTHORITIES.md and two real checks against it
+   COLOUR vermilion field, deep plum ink, periwinkle support, lime for allowed
+   TYPE Cabinet Grotesk heads, General Sans body, system mono for code only */
+:root{color-scheme:light dark;
+  --verm:#ff5a36;--plum:#1a0b2e;--peri:#8c7bff;--lime:#c6ff4d;--rose:#ff9a85;
+  --bg:light-dark(#ffffff,#140a24);--ink:light-dark(#1a0b2e,#f6f0ff);--soft:light-dark(#4a3d5c,#c9bddb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "General Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cabinet Grotesk","General Sans",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px}
+h3{font-size:22px;font-weight:700;margin-bottom:6px}
+p{margin:0 0 14px;max-width:64ch}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--peri);outline-offset:3px}
+pre,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{overflow-x:auto;margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(40px,6vw,88px) max(5vw,18px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--verm);color:var(--plum)}
+.top h1{font-size:clamp(60px,16vw,210px);font-weight:800;letter-spacing:-.02em}
+.lede{font-size:clamp(22px,2.6vw,30px);line-height:1.25;font-weight:500;max-width:30ch;margin:18px 0 18px}
+.stand{font-size:18px;max-width:58ch}
+.install{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:28px 0 14px}
+.cmd{display:flex;align-items:center;gap:14px;background:var(--plum);color:#f6f0ff;padding:14px 14px 14px 20px;border-radius:10px;font-size:18px}
+.cmd code{white-space:nowrap}
+.copy{font:600 15px "General Sans",system-ui,sans-serif;background:var(--lime);color:var(--plum);border:0;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+.links{display:flex;flex-wrap:wrap;gap:8px 22px;font-weight:600}
+.fine{font-size:15px;margin-top:10px}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>authorityy</h1>
+    <p class="lede">One file that says what each AI agent in your project may do, and who said so.</p>
+    <p class="stand">Put AUTHORITIES.md in your repo and your agents check it before they edit a file or run a command. authorityy records every change to the file and every answer it gives, so a month from now you can show what an agent was allowed to do and who allowed it.</p>
+    <div class="install">
+      <div class="cmd"><code id="cmd">npx authorityy init</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
+    </div>
+    <div class="links">
+      <a href="https://github.com/quarterback/authorityy">Source on GitHub</a>
+      <a href="https://www.npmjs.com/package/authorityy">Package on npm</a>
+    </div>
+    <p class="fine">Free and open source under the MIT license. Needs Node 20 or later.</p>
+  </div>
+</header>
+
+<style>
+.file{background:var(--plum);color:#f6f0ff}
+.file .soft{color:#c9bddb}
+.pair{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:start}
+@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}}
+.code{font-size:15px;line-height:1.7;background:#2a1748;border-radius:12px;padding:22px 24px}
+.code .h{color:var(--lime);font-weight:700}
+.code .k{color:var(--rose)}
+.code .p{color:#c9bddb}
+.label{font:600 15px "General Sans",system-ui,sans-serif;color:#c9bddb;margin:0 0 10px}
+.ok{color:var(--lime);font-weight:700}
+.no{color:var(--rose);font-weight:700}
+.checks .code+.label{margin-top:22px}
+@media(max-width:600px){.code{font-size:12px;padding:16px}}
+</style>
+<section class="band file" aria-labelledby="file-h">
+  <div class="wrap">
+    <h2 id="file-h">What the file looks like</h2>
+    <p class="soft">Each agent gets its own section, named however you like. You list what it may edit, run and use, the person who granted it, and the last day the grant holds. Anything the file does not allow is denied, and agents can never edit the file themselves.</p>
+    <div class="pair">
+      <div>
+        <p class="label">AUTHORITIES.md</p>
+<pre class="code"><span class="h">## claude-code</span>
+<span class="k">may edit:</span> src/**, test/**, docs/**
+<span class="k">may run:</span> npm test, npm run build, git status
+<span class="k">may not run:</span> git push, rm
+<span class="k">granted by:</span> Ron Bronson
+<span class="k">granted:</span> 2026-12-07
+<span class="k">expires:</span> 2027-01-06
+
+<span class="h">## codex</span>
+<span class="k">may edit:</span> docs/**
+<span class="k">may run:</span> npm test
+<span class="k">granted by:</span> Ron Bronson
+<span class="k">granted:</span> 2026-12-07
+<span class="k">expires:</span> 2026-12-21
+<span class="k">note:</span> docs only until the migration lands</pre>
+      </div>
+      <div class="checks">
+        <p class="label">An agent asks first</p>
+<pre class="code"><span class="p">$</span> npx authorityy check claude-code edit src/index.ts
+<span class="ok">allowed:</span> claude-code edit src/index.ts
+  rule: may edit: src/**
+  granted by Ron Bronson, until 2027-01-06
+  logged as read #1</pre>
+        <p class="label">And gets a reason when the answer is no</p>
+<pre class="code"><span class="p">$</span> npx authorityy check codex run git push
+<span class="no">denied:</span> codex run git push
+  granted by Ron Bronson, until 2026-12-21
+  why: no "may run" rule for codex
+       covers "git push"
+  logged as read #2</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.rec .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:26px}
+@media(max-width:820px){.rec .grid{grid-template-columns:minmax(0,1fr)}}
+.rec p{color:var(--soft)}
+.rec h3{color:var(--ink)}
+.rec .grid p{font-size:16px}
+</style>
+<section class="band rec" aria-labelledby="rec-h">
+  <div class="wrap">
+    <h2 id="rec-h">What authorityy keeps</h2>
+    <p>authorityy keeps two records beside the file. You can commit them with your code or store them in a folder your agents cannot write to.</p>
+    <div class="grid">
+      <div>
+        <h3>A change history</h3>
+        <p>Every version of AUTHORITIES.md, who it granted and when it changed. Each entry carries the fingerprint of the one before it, so removing or rewriting an old entry breaks every entry after it.</p>
+      </div>
+      <div>
+        <h3>A read log</h3>
+        <p>Every question an agent asked, the answer it got, the rule that decided it and the exact version of the file the answer came from.</p>
+      </div>
+      <div>
+        <h3>Timestamps</h3>
+        <p>Stamp either record with OpenTimestamps to prove it existed by a certain time. The stamp sends out a fingerprint of the record and never its contents.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.who{background:var(--peri);color:var(--plum)}
+.who .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:22px}
+@media(max-width:820px){.who .two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band who" aria-labelledby="who-h">
+  <div class="wrap">
+    <h2 id="who-h">Who it fits best</h2>
+    <div class="two">
+      <div>
+        <h3>Small teams with a big stack</h3>
+        <p>A team of ten running thirty services, Terraform and production databases can lose a lot to one bad agent command, and nobody on it has time to build security tooling. Adding AUTHORITIES.md takes two minutes. From then on, the team can show who let an agent run what, and when.</p>
+      </div>
+      <div>
+        <h3>Large companies rolling out agents</h3>
+        <p>When leadership wants coding agents now and the security team wants answers first, authorityy gives compliance something to read today: a plain file with named approvals, an end date on every grant and a history that shows whether anyone changed it after the fact.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.conn .ways{display:grid;gap:30px;margin-top:24px;max-width:860px}
+.conn p{color:var(--soft)}
+.conn h3{color:var(--ink)}
+.conn .line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--plum);color:#f6f0ff;border-radius:10px;padding:10px 10px 10px 18px;width:fit-content;max-width:100%}
+.conn .line code{overflow-wrap:anywhere}
+</style>
+<section class="band conn" aria-labelledby="conn-h">
+  <div class="wrap">
+    <h2 id="conn-h">Connect any agent</h2>
+    <p>authorityy works with Claude Code, Codex, Cursor, Gemini CLI, Copilot or an agent you built yourself. Use whichever connection your agent supports.</p>
+    <div class="ways">
+      <div>
+        <h3>Add the agent skill</h3>
+        <p>For agents that read agent skills. It tells the agent to find its section, check before it acts and stop when the answer is no.</p>
+        <div class="line"><code id="c1">npx skills add quarterback/authorityy</code><button class="copy" type="button" data-copy="c1">Copy</button></div>
+      </div>
+      <div>
+        <h3>Call the check command</h3>
+        <p>For anything that can run a command. Tell your agent in its instructions file to run <code>npx authorityy check</code> before it edits, runs or uses something, or call it from your own scripts and CI. It exits with 0 when allowed and 1 when denied.</p>
+      </div>
+      <div>
+        <h3>Install the Claude Code hook</h3>
+        <p>Claude Code can send every tool call to authorityy before it runs. Denied calls are blocked, and Claude sees the reason.</p>
+        <div class="line"><code id="c2">npx authorityy install-hook</code><button class="copy" type="button" data-copy="c2">Copy</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.foot{background:var(--plum);color:#c9bddb;font-size:15px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
+.foot a{color:#f6f0ff}
+</style>
+<footer class="band foot">
+  <div class="wrap">
+    <p>Made by <a href="https://ronbronson.com">Ron Bronson</a>. MIT license.</p>
+    <p><a href="https://github.com/quarterback/authorityy#readme">Read the full documentation</a></p>
+  </div>
+</footer>
+
+<script>
+{
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const text = document.getElementById(b.dataset.copy).textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        b.textContent = 'Copied';
+      } catch (e) {
+        b.textContent = 'Select and copy';
+      }
+      setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+    });
+  }
+}
+</script>
+</body>
+</html>

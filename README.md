@@ -4,6 +4,8 @@
 
 One file that says what each AI agent in your project may do, and who said so.
 
+[Visit the authorityy site](https://quarterback.github.io/authorityy/)
+
 It works with any agent: Claude Code, Codex, Cursor, Gemini CLI, Copilot, or
 one you built yourself. If it can run a shell command or read an agent skill,
 it can check AUTHORITIES.md before it acts.
