@@ -338,7 +338,7 @@ describe("field test regressions", () => {
   });
   it("denies force pushes, inline code, in-place editing and wrappers even with broad run grants", () => {
     const rules=parseAuthorities("## bot\nmay run: *\ngranted by: Owner\n");
-    for(const command of ["git push origin claude/a --force","git push origin +claude/a","python3 -c print(1)","sed -i s/x/y/ AUTHORITIES.md","bash -c echo","cd src && echo x > ../AUTHORITIES.md"]) expect(evaluate(rules,"bot",parseAction("run "+command),CTX).allowed).toBe(false);
+    for(const command of ["git push origin claude/a --force","git push origin +claude/a","python3 -c print","sed -i s/x/y/ AUTHORITIES.md","bash -c echo","cd src && echo x > ../AUTHORITIES.md"]) expect(evaluate(rules,"bot",parseAction("run "+command),CTX).allowed).toBe(false);
   });
   it("requires an explicit grantor before creating a file",async()=>{
     const root=fs.mkdtempSync(path.join(os.tmpdir(),"authorityy-init-"));
@@ -372,5 +372,22 @@ describe("field test regressions", () => {
       expect(diagnose(root,"bot","0.2.0","s2").checks.find(c=>c.name==="hook activity")?.status).toBe("warning");
       expect(diagnose(root,"bot","0.2.0").checks.find(c=>c.name==="shell effects")?.status).toBe("warning");
     }finally{fs.rmSync(root,{recursive:true,force:true});}
+  });
+});
+
+describe("shell parser regressions",()=>{
+  it("keeps quoted arguments and recognizes quoted command names",()=>{
+    const rules=parseAuthorities("## bot\nmay run: git commit, git push origin claude/*\nmay not run: git push origin main\ngranted by: Owner\n");
+    const run=(command:string)=>evaluate(rules,"bot",parseAction("run "+command),CTX).allowed;
+    expect(run('git commit -m "Fix permissions"')).toBe(true);
+    expect(run('git push origin "claude/feature"')).toBe(true);
+    expect(run('git "push" origin main')).toBe(false);
+    expect(run('git push origin claude/feature --force')).toBe(false);
+  });
+  it("checks quoted redirects and rejects unsafe expansions",()=>{
+    expect(ask("claude-code",'run git diff > "docs/diff file.txt"').allowed).toBe(true);
+    expect(ask("claude-code",'run git diff > "AUTHORITIES.md"').allowed).toBe(false);
+    expect(ask("claude-code","run git diff > docs/*").allowed).toBe(false);
+    expect(ask("claude-code","run PATH=/tmp git diff").allowed).toBe(false);
   });
 });

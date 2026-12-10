@@ -92,8 +92,6 @@ export function commandMatches(rule: string, command: string): boolean {
   });
 }
 
-const ENV_PREFIX = /^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/;
-
 export interface SplitCommand {
   parts: string[];
   /** Files written by > or >> redirection. */
@@ -111,26 +109,83 @@ export function splitCommand(command: string): SplitCommand {
     return { parts: [], writes: [], unreadable: "it uses command substitution, which can't be checked ahead of time" };
   }
   // Reject shell forms this lightweight parser cannot safely interpret.
-  if (/[\\\x00]|\$|[{}\[\]~]|(^|\s)[*?]|\b(?:eval|source|exec)\s|<<|<>/.test(command)) {
+  if (/[\\\x00\x01]|\$|[{}\[\]~*?]|\b(?:eval|source|exec)\s|<<|<>/.test(command)) {
     return { parts: [], writes: [], unreadable: "it contains shell expansion or syntax this checker does not support" };
   }
   if (/\b(?:cd|pushd|popd)\b/.test(command)) return { parts: [], writes: [], unreadable: "directory changes require a separate checked tool call" };
   const writes: string[] = [];
-  const redirect = /\d*>>?\s*([^\s&|;<>]+)/g;
-  let m: RegExpExecArray | null;
-  while ((m = redirect.exec(command)) !== null) {
-    const target = m[1];
-    // ">&2" and "2>&1" point at other streams, not files.
-    if (m[0].includes("&")) continue;
-    if (target === "/dev/null") continue;
-    writes.push(target);
+  const parts: string[] = [];
+  let tokens: string[] = [];
+  let token = "";
+  let quote = "";
+  let started = false;
+  let redirect = false;
+  let opaque = false;
+  let bad: string | undefined;
+  const flush = () => {
+    if (!started) return;
+    if (redirect) {
+      if (token !== "/dev/null") writes.push(token);
+      redirect = false;
+    } else {
+      // Spaces inside an argument must not become separate matching words.
+      // Encode them for comparison; quoted command names and flags still
+      // normalize to their literal values.
+      tokens.push(token.replace(/ /g, "\u0001"));
+    }
+    token = ""; started = false;
+  };
+  const segment = () => {
+    flush();
+    if (redirect) bad = "a redirection has no target";
+    if (tokens.length) {
+      let i = 0;
+      while (i < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[i])) {
+        // A restricted, harmless environment prefix is supported for CI.
+        if (!/^CI=(?:1|0|true|false)$/.test(tokens[i])) bad = "an environment assignment may change command behavior";
+        i++;
+      }
+      if (i < tokens.length) parts.push(tokens.slice(i).join(" "));
+      else bad = "an environment assignment has no command";
+    }
+    tokens = [];
+  };
+  for (let i = 0; i < command.length; i++) {
+    const ch = command[i];
+    if (quote) {
+      if (ch === quote) quote = "";
+      else {
+        if (/[\r\n\t]/.test(ch)) bad = "multiline or tab-containing quoted arguments are unsupported";
+        token += ch;
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; started = true; continue; }
+    if (ch === " " || ch === "\t") { flush(); continue; }
+    if (ch === "\r") { bad = "carriage returns are unsupported"; continue; }
+    if (ch === ">" || ch === "<") {
+      // Allow the common stderr-to-stdout descriptor merge only.
+      if (ch === ">" && token === "2" && command.slice(i,i+3) === ">&1") {
+        token = ""; started = false; i += 2; continue;
+      }
+      if (ch === "<" || command[i+1] === "&" || redirect) { bad = "unsupported redirection"; break; }
+      if (started && /^\d+$/.test(token)) { token = ""; started = false; }
+      else flush();
+      redirect = true;
+      if (command[i+1] === ">") i++;
+      continue;
+    }
+    if (";&|\n".includes(ch)) {
+      if ((ch === "&" || ch === "|") && command[i+1] === ch) i++;
+      else if (ch === "&") { bad = "background commands are unsupported"; break; }
+      segment(); continue;
+    }
+    if ("()".includes(ch)) opaque = true;
+    token += ch; started = true;
   }
-  // Drop "2>&1" style stream merges before splitting on pipes.
-  const cleaned = command.replace(/\d*>&\d+/g, " ").replace(/\d*>>?\s*[^\s&|;<>]+/g, " ");
-  const parts = cleaned
-    .split(/&&|\|\||;|\||&|\r?\n/)
-    .map((p) => p.trim().replace(ENV_PREFIX, "").trim())
-    .filter((p) => p.length > 0);
+  if (quote || opaque) bad = "unclosed quotes or shell grouping are unsupported";
+  segment();
+  if (bad) return {parts:[],writes:[],unreadable:bad};
   return { parts, writes };
 }
 
@@ -177,13 +232,15 @@ export function evaluate(parsed: ParseResult, agent: string, action: Action, ctx
     if (split.parts.length === 0) return deny("the command is empty", undefined, g);
     let lastRule = "";
     for (const part of split.parts) {
-      // Normalize simple quoted arguments for policy checks; reject mixed or
-      // ambiguous quoting rather than letting literal deny rules be bypassed.
-      if (/["\']/.test(part)) return deny("quoted shell arguments require an explicitly supported parser; use simple arguments", undefined, g);
-      if (/^(?:git\s+.*\s)?(?:git\s+)?push(?:\s|$)/.test(part) && /(?:^|\s)(?:--force(?:-with-lease|-if-includes)?(?:=\S*)?|-f|--mirror|--delete|-d|--all|--tags|--prune|\+\S+|\S*:\S*)(?:\s|$)/.test(part)) return deny("force, deletion, bulk and explicit refspec pushes require a separate human operation", undefined, g);
+      if (/^git\s/.test(part) && words(part).includes("push") && /(?:^|\s)(?:--force(?:-with-lease|-if-includes)?(?:=\S*)?|-f|--mirror|--delete|-d|--all|--tags|--prune|\+\S+|\S*:\S*)(?:\s|$)/.test(part)) return deny("force, deletion, bulk and explicit refspec pushes require a separate human operation", undefined, g);
       if (/^(?:sudo|su|doas|env|command|builtin|nohup|xargs|sh|bash|zsh|fish|dash|ksh)(?:\s|$)/.test(part)) return deny("shell wrappers and privilege changes are not checked safely", undefined, g);
       if (/^(?:python[0-9.]*|node|ruby|perl|php)(?:\s|$)/.test(part) && /(?:^|\s)(?:-c|-e|--eval|-p|--print)(?:\s|=|$)/.test(part)) return deny("inline interpreter programs are not checked for file writes", undefined, g);
       if (/^(?:sed|perl)(?:\s|$)/.test(part) && /(?:^|\s)(?:-[A-Za-z]*i[A-Za-z]*|--in-place(?:=\S*)?)(?:\s|$)/.test(part)) return deny("in-place shell edits require a checked file-edit tool", undefined, g);
+      // Reject path-qualified executables and indirect git subcommands; the
+      // policy matches command names, not arbitrary executable identities.
+      const first = words(part)[0];
+      if (!/^[A-Za-z0-9_.-]+$/.test(first)) return deny("path-qualified commands are not supported", undefined, g);
+      if (first === "git" && (words(part)[1]?.startsWith("-") || words(part).some(w => w.startsWith("--exec")))) return deny("git global options require a separate human operation", undefined, g);
       const blocked = g.mayNotRun.find((r) => commandMatches(r, part));
       if (blocked) return deny(`${agent} may not run "${part}"`, `may not run: ${blocked}`, g);
       const ok = g.mayRun.find((r) => commandMatches(r, part));

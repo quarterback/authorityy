@@ -35,7 +35,7 @@ Usage:
       Claude Code PreToolUse hook. Reads the tool call on stdin.
   authorityy install-hook
       Add the hook to .claude/settings.json in this project.
-  authorityy doctor [--agent claude-code] [--json]
+  authorityy doctor [--agent claude-code] [--session ID] [--json]
       Inspect configuration, records, hook activity and permission risks.
   authorityy record
       Record AUTHORITIES.md if it changed. Checks do this on their own.
@@ -95,7 +95,7 @@ function flag(args: Args, name: string): string | undefined {
 
 function projectPaths(start = process.cwd()): Paths {
   const root = findRoot(start);
-  if (!root) throw new Error(`No ${FILE_NAME} found here or in any parent folder. Run "authorityy init --by YOUR_NAME" first.`);
+  if (!root) throw new Error(`No ${FILE_NAME} found here or in any parent folder. Run authorityy init --by YOUR_NAME first.`);
   return resolvePaths(root);
 }
 
@@ -192,7 +192,8 @@ function cmdHook(args: Args): number {
   try {
     const action = actionFromHook(input);
     const cwd = path.resolve(input.cwd ?? process.cwd());
-    const root = findRoot(process.cwd()) ?? findRoot(cwd);
+    const project = process.env.CLAUDE_PROJECT_DIR;
+    const root = project ? findRoot(project) : findRoot(process.cwd()) ?? findRoot(cwd);
     if (!root) {
       process.stderr.write(
         `authorityy: no ${FILE_NAME} found, so this tool call was blocked. Create one with "npx authorityy init --by YOUR_NAME", or remove the authorityy hook from .claude/settings.json.\n`,
