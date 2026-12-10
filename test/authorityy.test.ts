@@ -9,7 +9,9 @@ import { check, fileAt, loadChanges, loadReads, recordChanges, resolvePaths, ver
 import { actionFromHook, installHook } from "../src/hook.js";
 import { buildOts, commitment, otsDigest, stampDigest, varuint, type FetchLike } from "../src/ots.js";
 import { stampHeads } from "../src/stamp.js";
-import { starterFile } from "../src/cli.js";
+import { starterFile, main } from "../src/cli.js";
+import { diagnose } from "../src/doctor.js";
+import { localHookCommand } from "../src/hook.js";
 
 const FILE = `# Authorities
 
@@ -326,5 +328,66 @@ describe("starter file", () => {
     const r = parseAuthorities(text);
     expect(r.problems).toEqual([]);
     expect(r.grants[0].expires).toBe("2027-01-06");
+  });
+});
+
+describe("field test regressions", () => {
+  it("supports a single branch segment without extra arguments or refspecs", () => {
+    expect(commandMatches("git push origin claude/*","git push origin claude/feature")).toBe(true);
+    for (const command of ["git push origin main","git push origin claude/foo --force","git push origin claude/foo:main","git push origin claude/foo main","git push origin claude/foo/bar"]) expect(commandMatches("git push origin claude/*",command)).toBe(false);
+  });
+  it("denies force pushes, inline code, in-place editing and wrappers even with broad run grants", () => {
+    const rules=parseAuthorities("## bot\nmay run: *\ngranted by: Owner\n");
+    for(const command of ["git push origin claude/a --force","git push origin +claude/a","python3 -c print","sed -i s/x/y/ AUTHORITIES.md","bash -c echo","cd src && echo x > ../AUTHORITIES.md"]) expect(evaluate(rules,"bot",parseAction("run "+command),CTX).allowed).toBe(false);
+  });
+  it("requires an explicit grantor before creating a file",async()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),"authorityy-init-"));
+    const old=process.cwd();
+    try{process.chdir(root);await expect(main(["init"])).rejects.toThrow("Name the person");expect(fs.existsSync("AUTHORITIES.md")).toBe(false);await main(["init","--by","Human Owner"]);expect(fs.readFileSync("AUTHORITIES.md","utf8")).toContain("granted by: Human Owner");}finally{process.chdir(old);fs.rmSync(root,{recursive:true,force:true});}
+  });
+  it("checks relative edits from the tool working directory",()=>{
+    expect(ask("claude-code","edit app.ts",{...CTX,cwd:"/project/src"}).allowed).toBe(true);
+    expect(ask("claude-code","edit ../AUTHORITIES.md",{...CTX,cwd:"/project/src"}).allowed).toBe(false);
+  });
+  it("upgrades an existing npx hook and preserves other hooks",()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),"authorityy-upgrade-"));
+    try{
+      installHook(root,"npx --yes authorityy hook --agent claude-code");
+      expect(installHook(root,localHookCommand(),true).added).toBe(true);
+      const doc=JSON.parse(fs.readFileSync(path.join(root,".claude/settings.json"),"utf8"));
+      expect(doc.hooks.PreToolUse).toHaveLength(1);
+      expect(doc.hooks.PreToolUse[0].hooks[0].command).not.toContain("npx");
+      expect(installHook(root,localHookCommand(),true).added).toBe(false);
+    }finally{fs.rmSync(root,{recursive:true,force:true});}
+  });
+  it("doctor distinguishes manual checks from hook observations",()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),"authorityy-doctor-"));
+    try{
+      fs.writeFileSync(path.join(root,"AUTHORITIES.md"),"## bot\nmay run: python3\ngranted by: Owner\n");
+      const paths=resolvePaths(root);
+      check(paths,"bot",parseAction("run python3 build.py"),{via:"cli"});
+      expect(diagnose(root,"bot","0.2.0").checks.find(c=>c.name==="hook activity")?.status).toBe("warning");
+      check(paths,"bot",parseAction("run python3 build.py"),{via:"claude-code-hook",sessionId:"s1"});
+      expect(diagnose(root,"bot","0.2.0","s1").checks.find(c=>c.name==="hook activity")?.status).toBe("ok");
+      expect(diagnose(root,"bot","0.2.0","s2").checks.find(c=>c.name==="hook activity")?.status).toBe("warning");
+      expect(diagnose(root,"bot","0.2.0").checks.find(c=>c.name==="shell effects")?.status).toBe("warning");
+    }finally{fs.rmSync(root,{recursive:true,force:true});}
+  });
+});
+
+describe("shell parser regressions",()=>{
+  it("keeps quoted arguments and recognizes quoted command names",()=>{
+    const rules=parseAuthorities("## bot\nmay run: git commit, git push origin claude/*\nmay not run: git push origin main\ngranted by: Owner\n");
+    const run=(command:string)=>evaluate(rules,"bot",parseAction("run "+command),CTX).allowed;
+    expect(run('git commit -m "Fix permissions"')).toBe(true);
+    expect(run('git push origin "claude/feature"')).toBe(true);
+    expect(run('git "push" origin main')).toBe(false);
+    expect(run('git push origin claude/feature --force')).toBe(false);
+  });
+  it("checks quoted redirects and rejects unsafe expansions",()=>{
+    expect(ask("claude-code",'run git diff > "docs/diff file.txt"').allowed).toBe(true);
+    expect(ask("claude-code",'run git diff > "AUTHORITIES.md"').allowed).toBe(false);
+    expect(ask("claude-code","run git diff > docs/*").allowed).toBe(false);
+    expect(ask("claude-code","run PATH=/tmp git diff").allowed).toBe(false);
   });
 });

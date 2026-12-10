@@ -1,7 +1,7 @@
 {
   "name": "authorityy",
-  "version": "0.1.1",
-  "description": "An AUTHORITIES.md file that says what each AI agent in a project may do and who said so, with a tamper evident history of every change and every check, stamped with OpenTimestamps. CLI, agent skill and Claude Code hook.",
+  "version": "0.2.0",
+  "description": "Set file and command permissions for AI coding agents, check requests and record permission decisions with AUTHORITIES.md.",
   "type": "module",
   "license": "MIT",
   "author": "Ron Bronson",

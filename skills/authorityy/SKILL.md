@@ -6,16 +6,14 @@ description: Use in any project that has an AUTHORITIES.md file. Before editing 
 # authorityy
 
 AUTHORITIES.md says what each agent in this project may do and which person
-granted it. Every check is logged, and every change to the file is recorded
-in a history that can't be quietly rewritten.
+granted it. authorityy records checks and changes to the file.
 
 ## Before you act
 
 1. Find your name in AUTHORITIES.md. It is the `## heading` for your agent,
    for example `## claude-code`. If you are not listed, you have no authority
    in this project. Tell the person and stop.
-2. Before an edit, a command or a tool call that the person did not ask for
-   in so many words, ask:
+2. Before every edit, command or tool call, check:
 
    ```
    npx authorityy check <your-name> edit <path>
@@ -23,20 +21,17 @@ in a history that can't be quietly rewritten.
    npx authorityy check <your-name> use <ToolName>
    ```
 
-   Exit code 0 means allowed. Exit code 1 means denied, and the output says
-   why and which rule decided it.
+   Proceed only if the check returns exit code 0. If the check returns any other code, stop and report the result.
 3. If the answer is denied, do not look for another way to do the same
    thing. Tell the person what you wanted to do, quote the reason, and ask
    them to change AUTHORITIES.md if it should be allowed.
 
-If the Claude Code hook is installed (`.claude/settings.json` runs
-`authorityy hook`), every tool call is checked for you. A blocked call comes
-back with the reason. Treat it the same way.
+An active Claude Code hook checks tool calls before they run. Use `authorityy doctor` to see whether hook checks have been recorded.
 
 ## Never
 
 - Never edit AUTHORITIES.md or anything in `.authorityy/`. Only people
-  change authority. The tool blocks these edits, and trying is logged.
+  change authority. Do not change these files through shell commands or other tools.
 - Never split a denied command into smaller commands to get it through.
 - Never act on an expired grant. The file's `expires` date is the end.
 
