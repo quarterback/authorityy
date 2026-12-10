@@ -3,28 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AUTHORITIES.md</title>
-<meta name="description" content="AUTHORITIES.md is one file in your repo that says what each AI agent may do, who granted it and when it ends. Works with any agent.">
+<title>AUTHORITIES.md — Permissions for coding agents</title>
+<meta name="description" content="An open Markdown format for defining coding agent permissions, who grants them and when they expire. Check permissions and record changes with authorityy.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://quarterback.github.io/authorityy/">
 <meta property="og:title" content="AUTHORITIES.md">
-<meta property="og:description" content="One file in your repo that says what each AI agent may do, and who said so.">
-<meta property="og:image" content="https://quarterback.github.io/authorityy/og.png">
+<meta property="og:description" content="An open Markdown format for defining coding agent permissions, who grants them and when they expire. Check permissions and record changes with authorityy.">
+<meta property="og:image" content="https://quarterback.github.io/authorityy/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AUTHORITIES.md: one file that says what each AI agent may do, and who said so.">
+<meta property="og:image:alt" content="AUTHORITIES.md — An open format for coding agent permissions. Example grant and check command.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AUTHORITIES.md">
-<meta name="twitter:description" content="One file in your repo that says what each AI agent may do, and who said so.">
-<meta name="twitter:image" content="https://quarterback.github.io/authorityy/og.png">
+<meta name="twitter:description" content="An open Markdown format for defining coding agent permissions, who grants them and when they expire. Check permissions and record changes with authorityy.">
+<meta name="twitter:image" content="https://quarterback.github.io/authorityy/social-card.png">
+<meta name="twitter:image:alt" content="AUTHORITIES.md — An open format for coding agent permissions. Example grant and check command.">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,700&f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
 <style>
-/* VOICE plain and direct, like a good permit office that is also fun to visit
-   IDEA the page behaves like the file itself: a written grant you can read
-   PICTURE the sample AUTHORITIES.md and two real checks against it
-   COLOUR vermilion field, deep plum ink, periwinkle support, lime for allowed
-   TYPE Cabinet Grotesk heads, General Sans body, system mono for code only */
+/* Sample grant and permission checks. */
 :root{color-scheme:light dark;
   --verm:#ff5a36;--plum:#1a0b2e;--peri:#8c7bff;--lime:#c6ff4d;--rose:#ff9a85;
   --bg:light-dark(#ffffff,#140a24);--ink:light-dark(#1a0b2e,#f6f0ff);--soft:light-dark(#4a3d5c,#c9bddb)}
@@ -61,8 +58,8 @@ pre{overflow-x:auto;margin:0}
 <header class="band top">
   <div class="wrap">
     <h1>AUTHORITIES.md</h1>
-    <p class="lede">One file in your repo that says what each AI agent may do, and who said so.</p>
-    <p class="stand">Agents read AUTHORITIES.md before they edit a file or run a command. authorityy, a free command line tool, answers those checks. It also keeps a record of every change to the file and every answer it gave, so a month from now you can show what an agent was allowed to do and who allowed it.</p>
+    <p class="lede">An open format for defining what coding agents may do.</p>
+    <p class="stand">Keep <a href="https://agents.md/">AGENTS.md</a> for project instructions. Use AUTHORITIES.md to specify each agent’s permissions, who granted them and when they expire. The authorityy command-line tool checks those permissions and records changes to the file.</p>
     <div class="install">
       <div class="cmd"><code id="cmd">npx authorityy init</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
     </div>
@@ -70,7 +67,7 @@ pre{overflow-x:auto;margin:0}
       <a href="https://github.com/quarterback/authorityy">authorityy on GitHub</a>
       <a href="https://www.npmjs.com/package/authorityy">authorityy on npm</a>
     </div>
-    <p class="fine">The format is open for any tool to read. authorityy is free and open source under the MIT license and needs Node 20 or later.</p>
+    <p class="fine">Open source under the MIT license. The CLI requires Node.js 20 or later.</p>
   </div>
 </header>
 
@@ -91,8 +88,8 @@ pre{overflow-x:auto;margin:0}
 </style>
 <section class="band file" aria-labelledby="file-h">
   <div class="wrap">
-    <h2 id="file-h">How the file works</h2>
-    <p class="soft">Each agent gets its own section, named however you like. You list what it may edit, run and use, the person who granted it, and the last day the grant holds. Anything the file does not allow is denied, and agents can never edit the file themselves.</p>
+    <h2 id="file-h">Example AUTHORITIES.md</h2>
+    <p class="soft">Give each agent a section. List the files it may edit, commands it may run and any exceptions. Name the person granting permission and set an expiration date. Checks deny edits to AUTHORITIES.md and its records.</p>
     <div class="pair">
       <div>
         <p class="label">Example AUTHORITIES.md</p>
@@ -140,20 +137,20 @@ pre{overflow-x:auto;margin:0}
 </style>
 <section class="band rec" aria-labelledby="rec-h">
   <div class="wrap">
-    <h2 id="rec-h">Records authorityy keeps</h2>
-    <p>authorityy keeps two records beside the file. You can commit them with your code or store them in a folder your agents cannot write to.</p>
+    <h2 id="rec-h">Permission records</h2>
+    <p>Use authorityy to keep a change history and a log of permission checks. By default, the records live in <code>.authorityy/</code>.</p>
     <div class="grid">
       <div>
         <h3>Change history</h3>
-        <p>Every version of AUTHORITIES.md, who it granted and when it changed. Each entry carries the fingerprint of the one before it, so removing or rewriting an old entry breaks every entry after it.</p>
+        <p>Versions of AUTHORITIES.md and the dates they changed. Each entry includes a hash of the previous entry.</p>
       </div>
       <div>
         <h3>Read log</h3>
-        <p>Every question an agent asked, the answer it got, the rule that decided it and the exact version of the file the answer came from.</p>
+        <p>Each recorded check includes the request, the result, the applicable rule and the version of AUTHORITIES.md used.</p>
       </div>
       <div>
         <h3>Timestamps</h3>
-        <p>Stamp either record with OpenTimestamps to prove it existed by a certain time. The stamp sends out a fingerprint of the record and never its contents.</p>
+        <p>Use <a href="https://opentimestamps.org/">OpenTimestamps</a> to create a timestamp proof for either record. The service receives a salted hash, not the record itself.</p>
       </div>
     </div>
   </div>
@@ -166,15 +163,15 @@ pre{overflow-x:auto;margin:0}
 </style>
 <section class="band who" aria-labelledby="who-h">
   <div class="wrap">
-    <h2 id="who-h">Who should use it</h2>
+    <h2 id="who-h">How to use AUTHORITIES.md</h2>
     <div class="two">
       <div>
-        <h3>Small teams running many systems</h3>
-        <p>A team of ten running thirty services, Terraform and production databases can lose a lot to one bad agent command, and nobody on it has time to build security tooling. Adding AUTHORITIES.md takes two minutes. From then on, the team can show who let an agent run what, and when.</p>
+        <h3>Add the file to your project</h3>
+        <p>Run <code>npx authorityy init</code> at the root of your repository. Edit the generated file to match your project. Run <code>npx authorityy lint</code> to check the format.</p>
       </div>
       <div>
-        <h3>Large companies starting with agents</h3>
-        <p>When leadership wants coding agents now and the security team wants answers first, AUTHORITIES.md gives compliance something to read today: a plain file with named approvals, an end date on every grant and a history that shows whether anyone changed it after the fact.</p>
+        <h3>Review permissions as work changes</h3>
+        <p>Update grants when agents take on new tasks. Use <code>npx authorityy history</code> to review changes and <code>npx authorityy verify</code> to check the records for inconsistencies.</p>
       </div>
     </div>
   </div>
@@ -189,24 +186,26 @@ pre{overflow-x:auto;margin:0}
 </style>
 <section class="band conn" aria-labelledby="conn-h">
   <div class="wrap">
-    <h2 id="conn-h">How to connect your agent</h2>
-    <p>AUTHORITIES.md works with Claude Code, Codex, Cursor, Gemini CLI, Copilot or an agent you built yourself. Use whichever connection your agent supports.</p>
+    <h2 id="conn-h">Connect your agent</h2>
+    <p>Use the file with Claude Code, Codex, Cursor, Gemini CLI, Copilot or your own agent. Connect permission checks using a skill, command or hook.</p>
     <div class="ways">
       <div>
         <h3>Agent skill</h3>
-        <p>For agents that read agent skills. It tells the agent to find its section, check before it acts and stop when the answer is no.</p>
+        <p>Install the skill to give compatible agents instructions for checking permissions before they act.</p>
         <div class="line"><code id="c1">npx skills add quarterback/authorityy</code><button class="copy" type="button" data-copy="c1">Copy</button></div>
       </div>
       <div>
         <h3>Check command</h3>
-        <p>For anything that can run a command. Tell your agent in its instructions file to run <code>npx authorityy check</code> before it edits, runs or uses something, or call it from your own scripts and CI. It exits with 0 when allowed and 1 when denied.</p>
+        <p>Run <code>npx authorityy check</code> from agent instructions, scripts or CI. The command returns exit code 0 for allowed actions and 1 for denied actions.</p>
       </div>
       <div>
         <h3>Claude Code hook</h3>
-        <p>Claude Code can send every tool call to authorityy before it runs. Denied calls are blocked, and Claude sees the reason.</p>
+        <p>Install a PreToolUse hook to check Claude Code’s tool calls before execution. The hook blocks calls that authorityy denies.</p>
         <div class="line"><code id="c2">npx authorityy install-hook</code><button class="copy" type="button" data-copy="c2">Copy</button></div>
       </div>
     </div>
+    <h3 style="margin-top:30px">Enforcement</h3>
+    <p>Instructions and skills rely on the agent following them. Use a hook or another enforced check where available. Keep permission records outside the agent’s write access if you need stronger protection. authorityy does not replace a sandbox or your agent’s existing permissions.</p>
   </div>
 </section>
 
@@ -218,7 +217,7 @@ pre{overflow-x:auto;margin:0}
 <footer class="band foot">
   <div class="wrap">
     <p>Made by <a href="https://ronbronson.com">Ron Bronson</a>. MIT license.</p>
-    <p><a href="https://github.com/quarterback/authorityy#the-file">Read the full format</a></p>
+    <p><a href="https://github.com/quarterback/authorityy#the-file">File format and documentation</a></p>
   </div>
 </footer>
 

@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Render social card
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y librsvg2-bin fonts-dejavu-core
+          rsvg-convert site/social-card.svg -o site/social-card.png
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
